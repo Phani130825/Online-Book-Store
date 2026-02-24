@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Details - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+        }
+        
+        .navbar {
+            background-color: var(--primary-color) !important;
+        }
+        
+        footer {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 30px 0;
+            margin-top: 60px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/}">
+                <i class="fas fa-book-open"></i> Online Bookstore
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/}">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/admin}">Admin Panel</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <span class="nav-link">
+                            <i class="fas fa-user"></i> 
+                            <span sec:authentication="name">Admin</span>
+                        </span>
+                    </li>
+                    <li class="nav-item">
+                        <form th:action="@{/logout}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-link nav-link" style="text-decoration: none; color: rgba(255,255,255,0.85);">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content -->
+    <div class="container my-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-file-invoice"></i> Order Details</h2>
+            <a th:href="@{/admin/orders}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Orders
+            </a>
+        </div>
+        
+        <!-- Flash Messages -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Order #<span th:text="${order.id}">123</span></h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <p><strong><i class="fas fa-calendar"></i> Order Date:</strong><br>
+                                <span th:text="${#temporals.format(order.createdAt, 'MMM dd, yyyy HH:mm')}"></span></p>
+                            </div>
+                            <div class="col-md-4">
+                                <p><strong><i class="fas fa-clock"></i> Last Updated:</strong><br>
+                                <span th:text="${#temporals.format(order.updatedAt, 'MMM dd, yyyy HH:mm')}"></span></p>
+                            </div>
+                            <div class="col-md-4">
+                                <p><strong><i class="fas fa-info-circle"></i> Status:</strong><br>
+                                <span class="badge" 
+                                      th:classappend="${order.status == T(com.bookstore.model.Order.OrderStatus).DELIVERED ? 'bg-success' : 
+                                                      order.status == T(com.bookstore.model.Order.OrderStatus).CANCELLED ? 'bg-danger' : 
+                                                      order.status == T(com.bookstore.model.Order.OrderStatus).PENDING ? 'bg-warning' : 
+                                                      'bg-info'}"
+                                      th:text="${order.status}">
+                                </span>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3" th:if="${order.shippingAddress != null}">
+                            <h6><i class="fas fa-map-marker-alt"></i> Shipping Address</h6>
+                            <p th:text="${order.shippingAddress}"></p>
+                        </div>
+                        
+                        <div class="mb-3" th:if="${order.paymentMethod != null}">
+                            <h6><i class="fas fa-credit-card"></i> Payment Method</h6>
+                            <p th:text="${order.paymentMethod}"></p>
+                        </div>
+                        
+                        <div th:if="${order.notes != null && !order.notes.isEmpty()}">
+                            <h6><i class="fas fa-sticky-note"></i> Notes</h6>
+                            <p th:text="${order.notes}"></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="fas fa-box"></i> Order Items</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Book</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                        <th>Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="item : ${order.orderItems}">
+                                        <td>
+                                            <strong th:text="${item.book.title}"></strong><br>
+                                            <small class="text-muted" th:text="'by ' + ${item.book.author}"></small>
+                                        </td>
+                                        <td><span class="badge bg-secondary" th:text="${item.book.category}"></span></td>
+                                        <td>$<span th:text="${item.price}"></span></td>
+                                        <td th:text="${item.quantity}"></td>
+                                        <td><strong>$<span th:text="${item.subtotal}"></span></strong></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="4" class="text-end"><strong>Total:</strong></td>
+                                        <td><strong class="text-primary">$<span th:text="${order.totalAmount}"></span></strong></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">Update Order Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/admin/orders/{id}/update-status(id=${order.id})}" method="post">
+                            <div class="mb-3">
+                                <label for="status" class="form-label">Order Status</label>
+                                <select class="form-select" id="status" name="status" required>
+                                    <option th:each="status : ${statuses}" 
+                                            th:value="${status}" 
+                                            th:text="${status}"
+                                            th:selected="${status == order.status}">
+                                    </option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-save"></i> Update Status
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Customer Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-1"><strong>Name:</strong><br>
+                        <span th:text="${order.user.fullName}"></span></p>
+                        
+                        <p class="mb-1"><strong>Username:</strong><br>
+                        <span th:text="${order.user.username}"></span></p>
+                        
+                        <p class="mb-1"><strong>Email:</strong><br>
+                        <a th:href="'mailto:' + ${order.user.email}" th:text="${order.user.email}"></a></p>
+                        
+                        <p class="mb-1" th:if="${order.user.phone != null}">
+                        <strong>Phone:</strong><br>
+                        <a th:href="'tel:' + ${order.user.phone}" th:text="${order.user.phone}"></a></p>
+                        
+                        <p class="mb-0" th:if="${order.user.address != null}">
+                        <strong>Address:</strong><br>
+                        <span th:text="${order.user.address}"></span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container text-center">
+            <p class="mb-2">&copy; 2026 Online Bookstore. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
