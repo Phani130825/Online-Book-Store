@@ -48,7 +48,7 @@ public class HomeController {
         model.addAttribute("keyword", keyword);
         model.addAttribute("selectedCategory", category);
 
-        return "search";
+        return "search-simple";
     }
 
     @GetMapping("/about")

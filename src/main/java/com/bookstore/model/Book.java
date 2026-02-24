@@ -32,8 +32,8 @@ public class Book {
     @Column(nullable = false)
     private String author;
 
-    @Size(max = 13, message = "ISBN must be 13 characters or less")
-    @Column(unique = true)
+    @Size(max = 20, message = "ISBN must be 20 characters or less")
+    @Column(unique = true, length = 20)
     private String isbn;
 
     @Column(columnDefinition = "TEXT")
